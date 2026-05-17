@@ -78,22 +78,31 @@ function animateCounter(el) {
 
 statEls.forEach(el => statObserver.observe(el));
 
-// ── Newsletter form ───────────────────────────────────────────
+// ── Newsletter form (AJAX — no page redirect) ─────────────────
 const newsletterForm = document.getElementById('newsletterForm');
 
 if (newsletterForm) {
-  newsletterForm.addEventListener('submit', (e) => {
+  newsletterForm.addEventListener('submit', async (e) => {
+    e.preventDefault();                                      // stop full-page redirect
     const btn = newsletterForm.querySelector('button[type="submit"]');
-
-    // Netlify handles actual submission; just update the button state
     btn.textContent = 'Sending…';
     btn.disabled    = true;
 
-    // Re-enable if Netlify redirects or in non-Netlify environments
-    setTimeout(() => {
-      btn.textContent = 'Sent! Check your inbox.';
-      btn.style.background = '#10B981';
-    }, 2000);
+    try {
+      await fetch('/', {
+        method:  'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body:    new URLSearchParams(new FormData(newsletterForm)).toString()
+      });
+      btn.textContent          = '✓ Sent! Check your inbox.';
+      btn.style.background     = '#10B981';
+      btn.style.borderColor    = '#10B981';
+      newsletterForm.reset();
+    } catch {
+      btn.textContent      = 'Something went wrong — try again.';
+      btn.style.background = '#EF4444';
+      btn.disabled         = false;
+    }
   });
 }
 
